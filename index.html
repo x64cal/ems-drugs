@@ -224,16 +224,22 @@
   /* ---------- Quiz (generated from the drug data) ---------- */
   const sample = (arr,n,not)=>{ const pool=arr.filter(x=>x!==not); return shuffle(pool).slice(0,n); };
   const QUESTIONS = [];
+  // Each question keeps a few wordings and a pool of wrong answers. A fresh wording
+  // and a fresh set of distractors get picked every time it comes up.
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+  const classes=[...new Set(DRUGS.map(x=>x.cls))];
+  const uses=[...new Set(DRUGS.map(x=>x.use))];
+  const names=DRUGS.map(x=>x.n);
   DRUGS.forEach((d,i)=>{
-    const classes=[...new Set(DRUGS.map(x=>x.cls))];
-    const uses=[...new Set(DRUGS.map(x=>x.use))];
-    const names=DRUGS.map(x=>x.n);
-    QUESTIONS.push({ id:i+"-cls", tag:d.cls, q:`What class is ${d.n}?`, correct:d.cls,
-      opts:shuffle([d.cls, ...sample(classes,3,d.cls)]), why:`${d.n} is a ${d.cls.toLowerCase()}. Used for ${d.use.toLowerCase()}.` });
-    QUESTIONS.push({ id:i+"-use", tag:d.cls, q:`${d.n} is primarily used for:`, correct:d.use,
-      opts:shuffle([d.use, ...sample(uses,3,d.use)]), why:`${d.n} (${d.cls}) is used for ${d.use.toLowerCase()}. Typical: ${d.dose}, ${d.route}.` });
-    QUESTIONS.push({ id:i+"-which", tag:"Indication", q:`Which drug is used for: ${d.use}?`, correct:d.n,
-      opts:shuffle([d.n, ...sample(names,3,d.n)]), why:`${d.n} is the one. ${d.pearl}` });
+    QUESTIONS.push({ id:i+"-cls", tag:d.cls, correct:d.cls, pool:classes,
+      stems:[`What class is ${d.n}?`, `${d.n} belongs to which drug class?`, `How is ${d.n} classified?`, `Your partner hands you ${d.n}. What class of drug is it?`],
+      why:`${d.n} is a ${d.cls.toLowerCase()}. Used for ${d.use.toLowerCase()}.` });
+    QUESTIONS.push({ id:i+"-use", tag:d.cls, correct:d.use, pool:uses,
+      stems:[`${d.n} is primarily used for:`, `What's the main indication for ${d.n}?`, `When would you reach for ${d.n}?`, `Which patient problem is ${d.n} mainly given for?`],
+      why:`${d.n} (${d.cls}) is used for ${d.use.toLowerCase()}. Typical: ${d.dose}, ${d.route}.` });
+    QUESTIONS.push({ id:i+"-which", tag:"Indication", correct:d.n, pool:names,
+      stems:[`Which drug is used for: ${d.use}?`, `Your patient's problem is: ${d.use}. Which drug fits?`, `Indication: ${d.use}. Which med are you thinking of?`],
+      why:`${d.n} is the one. ${d.pearl}` });
   });
 
   const MKEY = "emsdrugs_mastered_v1";
@@ -246,6 +252,7 @@
     answered=false;
     if(queue.length===0){ const rem=remaining(); if(rem.length===0){ clearedQ(); syncQ(); return; } queue=shuffle(rem.slice()); if(queue.length>1&&cur&&queue[0].id===cur.id) queue.push(queue.shift()); }
     cur=queue.shift();
+    cur.q=pick(cur.stems); cur.opts=shuffle([cur.correct, ...sample(cur.pool,3,cur.correct)]);
     $("q-tag").textContent=cur.tag;
     $("q-text").textContent=cur.q;
     $("q-opts").innerHTML=cur.opts.map((o,i)=>`<button type="button" class="opt" data-o="${encodeURIComponent(o)}"><span class="ltr">${LETTERS[i]}</span><span>${o}</span></button>`).join("");
